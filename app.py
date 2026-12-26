@@ -12,7 +12,16 @@ st.title("Daily backtester")
 @st.cache_data(ttl=3600)
 def get_data(symbol):
     df = yf.download(symbol, period="10y", auto_adjust=True, multi_level_index=False, progress=False)
-    return df[["Open", "Close"]].dropna() if not df.empty else df
+    if df.empty:
+        return df
+    df = df[["Open", "Close"]].dropna()
+    for i in range(len(df) - 1, 0, -1):
+        r = df["Close"].iloc[i] / df["Close"].iloc[i - 1]
+        if r < 0.2 or r > 5:
+            df.iloc[:i] *= 10.0 ** round(math.log10(r))
+    off = 10.0 ** (df["Open"] / df["Close"]).map(math.log10).round()
+    df["Open"] /= off
+    return df
 
 
 symbol = st.text_input("Yahoo symbol", "NIFTYBEES.NS").strip().upper()
